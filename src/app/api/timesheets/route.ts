@@ -46,16 +46,20 @@ export async function POST(req: NextRequest) {
   const body = await req.json()
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
 
-  // Check for existing entry today
-  const { data: existing } = await admin
+  // Teachers may clock in several times a day (e.g. morning lesson planning + afternoon class),
+  // but only one shift can be open at a time.
+  const { data: openShift, error: openErr } = await admin
     .from('time_entries')
-    .select('id, clock_out')
+    .select('id')
     .eq('teacher_id', user.id)
-    .eq('date', today)
-    .single()
+    .eq('date', today)   // a shift left open on an earlier day must not block today
+    .is('clock_out', null)
+    .limit(1)
+    .maybeSingle()
 
-  if (existing && !existing.clock_out) {
-    return NextResponse.json({ error: 'Already clocked in' }, { status: 400 })
+  if (openErr) return NextResponse.json({ error: openErr.message }, { status: 500 })
+  if (openShift) {
+    return NextResponse.json({ error: 'You are already clocked in — clock out first' }, { status: 400 })
   }
 
   // Get teacher's school via program assignment (or from body)
