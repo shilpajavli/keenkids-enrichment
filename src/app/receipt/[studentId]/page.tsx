@@ -8,6 +8,17 @@ import PrintTrigger from './PrintTrigger'
 const SERVICE_TYPE = 'After-school care'
 const SERVICE_DESCRIPTION = 'Supervised after-school child care program (homework support, STEAM activities, outdoor play)'
 
+// Program is worked out from the amount paid (monthly rates, and the prorated December 2026 rates).
+const PROGRAM_BY_AMOUNT: Record<number, string> = {
+  69900: '5-Day program',
+  59000: '4-Day program',
+  45000: '3-Day program',
+  22000: '1-Day program',
+  49000: '5-Day program (prorated)',
+  44000: '4-Day program (prorated)',
+  32000: '3-Day program (prorated)',
+}
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** "September 2026" → "Sep 1 – Sep 30, 2026". Returns null if the label isn't a month. */
@@ -82,10 +93,13 @@ export default async function ReceiptPage({
   const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`
   const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const fmtLongDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-  const describe = (p: any) =>
-    p.payment_type === 'enrollment' ? 'Registration / materials fee'
-    : p.payment_type === 'prorated' ? `${SERVICE_TYPE} (prorated)`
-    : SERVICE_TYPE
+  const describe = (p: any) => {
+    if (p.payment_type === 'enrollment') return 'Registration / materials fee'
+    const program = PROGRAM_BY_AMOUNT[p.amount_cents]
+    if (program) return `${SERVICE_TYPE} — ${program}`
+    // Any other amount is a partial month (e.g. a student who started mid-month).
+    return `${SERVICE_TYPE} — partial month (prorated)`
+  }
 
   const label = { fontSize: 11, fontFamily: 'Arial, sans-serif', textTransform: 'uppercase' as const, letterSpacing: 1.5, color: '#8A8580', marginBottom: 6 }
   const small = { fontSize: 13, fontFamily: 'Arial, sans-serif', color: '#4A4640', lineHeight: 1.6 }
