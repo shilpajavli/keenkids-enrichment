@@ -93,8 +93,11 @@ export default async function ReceiptPage({
   const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`
   const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const fmtLongDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  // Older records store the $100 enrollment fee as "tuition" with period "Enrollment Fee", null or a month.
+  const isEnrollmentFee = (p: any) =>
+    p.payment_type === 'enrollment' || p.period === 'Enrollment Fee' || p.amount_cents === 10000
   const describe = (p: any) => {
-    if (p.payment_type === 'enrollment') return 'Registration / materials fee'
+    if (isEnrollmentFee(p)) return 'Registration / materials fee'
     const program = PROGRAM_BY_AMOUNT[p.amount_cents]
     if (program) return `${SERVICE_TYPE} — ${program}`
     // Any other amount is a partial month (e.g. a student who started mid-month).
@@ -181,7 +184,7 @@ export default async function ReceiptPage({
             )}
             {payments.map((p: any) => (
               <tr key={p.id}>
-                <td style={{ color: '#4A4640' }}>{servicePeriod(p.period) ?? p.period ?? '—'}</td>
+                <td style={{ color: '#4A4640' }}>{isEnrollmentFee(p) ? '—' : (servicePeriod(p.period) ?? p.period ?? '—')}</td>
                 <td>{describe(p)}{p.status === 'refunded' ? ' — refunded' : ''}</td>
                 <td style={{ color: '#4A4640' }}>{p.paid_at ? fmtDate(p.paid_at) : p.due_date ? fmtDate(p.due_date) : '—'}</td>
                 <td style={{ textAlign: 'right', color: p.status === 'refunded' ? '#7C3AED' : undefined }}>
