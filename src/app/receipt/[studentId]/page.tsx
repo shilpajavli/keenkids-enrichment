@@ -4,6 +4,10 @@ import { createAdminClient, createServerClient } from '@/lib/supabase-server'
 import { notFound, redirect } from 'next/navigation'
 import PrintTrigger from './PrintTrigger'
 
+// Who signs every receipt electronically (so families can download and submit it themselves).
+const SIGNER_NAME = 'Shilpa Sumathikumar'
+const SIGNER_TITLE = 'Co-Owner'
+
 // What we tell FSA / dependent-care administrators the service is.
 const SERVICE_TYPE = 'After-school care'
 const SERVICE_DESCRIPTION = 'Supervised after-school child care program (homework support, STEAM activities, outdoor play)'
@@ -217,9 +221,23 @@ export default async function ReceiptPage({
           I certify that KeenKids Enrichment provided the {SERVICE_TYPE.toLowerCase()} services listed above
           for {student.full_name} on the dates shown, and that the amounts above were paid in full.
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 32, marginTop: 40, fontFamily: 'Arial, sans-serif', fontSize: 11, color: '#8A8580' }}>
-          <div style={{ borderTop: '1px solid #1A1814', paddingTop: 6 }}>Provider signature · KeenKids Enrichment</div>
-          <div style={{ borderTop: '1px solid #1A1814', paddingTop: 6 }}>Date</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 32, marginTop: 32, alignItems: 'end' }}>
+          <div>
+            <div style={{ fontFamily: "'Brush Script MT', 'Segoe Script', cursive", fontSize: 26, color: '#1A1814', marginBottom: 2 }}>
+              {SIGNER_NAME}
+            </div>
+            <div style={{ borderTop: '1px solid #1A1814', paddingTop: 6, fontFamily: 'Arial, sans-serif', fontSize: 11, color: '#4A4640' }}>
+              Signed electronically by {SIGNER_NAME}, {SIGNER_TITLE}, KeenKids Enrichment
+            </div>
+          </div>
+          <div>
+            <div style={{ fontFamily: 'Arial, sans-serif', fontSize: 13, color: '#1A1814', marginBottom: 6 }}>
+              {fmtLongDate(new Date().toISOString())}
+            </div>
+            <div style={{ borderTop: '1px solid #1A1814', paddingTop: 6, fontFamily: 'Arial, sans-serif', fontSize: 11, color: '#4A4640' }}>
+              Date
+            </div>
+          </div>
         </div>
 
         {/* Footer */}

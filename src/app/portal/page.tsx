@@ -434,11 +434,15 @@ export default async function ParentPortalPage({
                     ? <span className="text-[11px] px-2 py-0.5 rounded-full font-medium" style={{ background: '#FEF3C7', color: '#92400E' }}>{unpaidDueCount} due</span>
                     : <span className="text-[11px] px-2 py-0.5 rounded-full font-medium" style={{ background: '#F0FAF4', color: '#27500A' }}>All paid ✓</span>
                   }
-                  <a href={`/receipt/${student.id}`} target="_blank" rel="noopener noreferrer"
-                    className="text-[11px] px-2.5 py-1 rounded-lg"
-                    style={{ background: '#F5F0E8', color: '#4A4640', border: '1px solid rgba(184,151,58,0.3)', textDecoration: 'none' }}>
-                    🖨 Receipt
-                  </a>
+                  {/* One signed FSA / tax receipt per calendar year (FSA claims are filed per year) */}
+                  {Array.from({ length: Math.max(1, localNow.getFullYear() - 2026 + 1) }, (_, i) => 2026 + i).reverse().map(y => (
+                    <a key={y} href={`/receipt/${student.id}?year=${y}`} target="_blank" rel="noopener noreferrer"
+                      title={`Download your ${y} receipt for FSA / dependent-care claims`}
+                      className="text-[11px] px-2.5 py-1 rounded-lg"
+                      style={{ background: '#F5F0E8', color: '#4A4640', border: '1px solid rgba(184,151,58,0.3)', textDecoration: 'none' }}>
+                      🧾 FSA / Tax Receipt {y}
+                    </a>
+                  ))}
                 </div>
               }
             />
