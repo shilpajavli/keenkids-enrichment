@@ -1,4 +1,5 @@
 import { createServerClient, createAdminClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 
@@ -8,6 +9,9 @@ const transporter = nodemailer.createTransport({
 })
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin()
+  if (guard instanceof NextResponse) return guard
+
   const supabase = await createServerClient()
   const { student_id, parent_email, parent_name, slot = 'parent' } = await req.json()
 

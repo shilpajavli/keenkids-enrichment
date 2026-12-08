@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/auth'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase-server'
 import { extractFields, resolveStudent, PLAN_BY_AMOUNT, inferPeriod, upsertStripePayment } from '@/lib/stripe-student-sync'
@@ -6,6 +7,9 @@ import { extractFields, resolveStudent, PLAN_BY_AMOUNT, inferPeriod, upsertStrip
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
 export async function POST() {
+  const guard = await requireAdmin()
+  if (guard instanceof NextResponse) return guard
+
   const admin = createAdminClient()
 
   // ── 1. Sync completed checkout sessions ──────────────────────────────────

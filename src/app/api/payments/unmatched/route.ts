@@ -1,7 +1,11 @@
 import { createAdminClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET() {
+  const guard = await requireAdmin()
+  if (guard instanceof NextResponse) return guard
+
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('payments')
@@ -16,6 +20,9 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const guard = await requireAdmin()
+  if (guard instanceof NextResponse) return guard
+
   const { payment_id, student_id } = await req.json()
   const admin = createAdminClient()
 

@@ -1,4 +1,5 @@
 import { createServerClient, createAdminClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 
@@ -82,6 +83,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const guard = await requireAdmin()
+  if (guard instanceof NextResponse) return guard
+
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
 

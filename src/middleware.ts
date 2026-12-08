@@ -28,6 +28,12 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const { pathname } = request.nextUrl
 
+  // API routes require a signed-in user, except webhooks that Stripe calls directly.
+  const PUBLIC_API = ['/api/payments/webhook', '/api/webhooks/stripe']
+  if (pathname.startsWith('/api/') && !user && !PUBLIC_API.some(p => pathname.startsWith(p))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   // Redirect unauthenticated users away from dashboard
   if (pathname.startsWith('/dashboard') && !user) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
@@ -42,5 +48,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard', '/dashboard/:path*', '/portal', '/portal/:path*', '/auth/login'],
+  matcher: ['/dashboard', '/dashboard/:path*', '/portal', '/portal/:path*', '/auth/login', '/api/:path*'],
 }
