@@ -105,7 +105,7 @@ export default async function DashboardPage() {
   const todayActivity = schoolKey ? (SCHEDULE[schoolKey][todayDow] ?? null) : null
   const monthTheme = MONTHLY_THEMES[monthKey] ?? null
 
-  const [attendanceRes, announcementsRes, paymentsRes, curriculumRes, revenueRes, teacherLeavesRes, weeklyUpdateRes] = await Promise.all([
+  const [attendanceRes, announcementsRes, paymentsRes, curriculumRes, teacherLeavesRes, weeklyUpdateRes] = await Promise.all([
     supabase.from('attendance').select('student_id, status').eq('date', today),
     supabase.from('announcements').select('id, title, body, pinned').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
     !isTeacher && studentIds.length
@@ -119,12 +119,6 @@ export default async function DashboardPage() {
     schoolId
       ? supabase.from('curriculum').select('title, description, week_of').eq('school_id', schoolId).eq('week_of', weekOf).single()
       : Promise.resolve({ data: null }),
-    !isTeacher
-      ? createAdminClient()
-          .from('payments')
-          .select('amount_cents, status, refund_amount_cents, student_id, student:students(school_id, school:schools(name), program:programs(school:schools(name)))')
-          .in('status', ['paid', 'refunded'])
-      : Promise.resolve({ data: [] }),
     isTeacher && profile?.full_name
       ? createAdminClient().from('teacher_absences').select('id, date, conflict_type, hours_affected, notes').eq('teacher_name', profile.full_name).order('date', { ascending: true })
       : Promise.resolve({ data: [] }),
@@ -138,29 +132,7 @@ export default async function DashboardPage() {
   const unpaidPayments = (paymentsRes.data ?? []) as any[]
   const curriculum     = curriculumRes.data as any
   const weeklyUpdate   = weeklyUpdateRes.data as any
-  const allRevPayments = (revenueRes.data ?? []) as any[]
   const teacherLeaves  = (teacherLeavesRes.data ?? []) as any[]
-
-  // Revenue by school
-  type SchoolRev = { paid: number; refunded: number; studentIds: Set<string> }
-  const revBySchool: Record<string, SchoolRev> = {}
-  let totalRefundedCents = 0
-  for (const p of allRevPayments) {
-    const sname: string = (p.student as any)?.school?.name ?? (p.student as any)?.program?.school?.name ?? 'Unknown'
-    const key = sname.toLowerCase().includes('sinnott') ? 'Sinnott' : sname.toLowerCase().includes('mattos') ? 'Mattos' : sname.toLowerCase().includes('curtner') ? 'Curtner' : sname
-    if (!revBySchool[key]) revBySchool[key] = { paid: 0, refunded: 0, studentIds: new Set() }
-    if (p.status === 'paid') {
-      revBySchool[key].paid += p.amount_cents
-      if (p.student_id) revBySchool[key].studentIds.add(p.student_id)
-    } else if (p.status === 'refunded') {
-      const ref = p.refund_amount_cents ?? p.amount_cents
-      revBySchool[key].refunded += ref
-      totalRefundedCents += ref
-    }
-  }
-  const revSchools = Object.entries(revBySchool).sort(([a], [b]) => a.localeCompare(b))
-  const totalCollectedCents = revSchools.reduce((s, [, v]) => s + v.paid, 0)
-  const netRevenueCents = totalCollectedCents - totalRefundedCents
 
   const checkedInIds = new Set(attendance.filter(a => a.status === 'present' || a.status === 'late').map(a => a.student_id))
 
@@ -232,7 +204,7 @@ export default async function DashboardPage() {
 
       {/* KPIs — admin only */}
       {!isTeacher && (
-        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+        <div>
           {/* Enrollment card */}
           <div className="card p-5">
             <div className="text-[11px] font-semibold tracking-[0.1em] uppercase mb-4" style={{ color: '#8A8580' }}>Enrollment</div>
@@ -254,32 +226,6 @@ export default async function DashboardPage() {
               </Link>
             </div>
           </div>
-
-          {/* Revenue card */}
-          {revSchools.length > 0 && (
-            <div className="card p-5">
-              <div className="text-[11px] font-semibold tracking-[0.1em] uppercase mb-4" style={{ color: '#8A8580' }}>Revenue</div>
-              <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))' }}>
-                {/* Net revenue */}
-                <div className="rounded-xl p-3" style={{ background: '#1A1814' }}>
-                  <div className="font-serif text-2xl font-light mb-1" style={{ color: '#B8973A' }}>{formatCurrency(netRevenueCents)}</div>
-                  <div className="text-[11px] font-medium" style={{ color: 'rgba(184,151,58,0.8)' }}>Net revenue</div>
-                  <div className="text-[10px] mt-0.5" style={{ color: 'rgba(184,151,58,0.5)' }}>After refunds</div>
-                </div>
-                {/* Per school */}
-                {revSchools.map(([name, rev]) => (
-                  <div key={name} className="rounded-xl p-3" style={{ background: '#F5F0E8', border: '1px solid rgba(184,151,58,0.2)' }}>
-                    <div className="font-serif text-2xl font-light mb-1" style={{ color: '#1A1814' }}>{formatCurrency(rev.paid - rev.refunded)}</div>
-                    <div className="text-[11px] font-medium" style={{ color: '#8A6E25' }}>{name}</div>
-                    <div className="text-[10px] mt-0.5" style={{ color: '#8A8580' }}>
-                      {rev.studentIds.size} students
-                      {rev.refunded > 0 && <span style={{ color: '#791F1F' }}> · −{formatCurrency(rev.refunded)} refunded</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
